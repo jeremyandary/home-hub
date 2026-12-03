@@ -109,6 +109,19 @@
   .form-err { color: var(--danger); font-size: .9rem; margin: 0 .2rem .6rem; }
   nav button { min-width: 0; }
 
+  /* photo */
+  .photo-frame { position: relative; margin: 0 auto 1rem; border-radius: 16px; overflow: hidden; background: var(--line); display: grid; place-items: center; box-shadow: var(--shadow); }
+  .photo-frame.wide { width: 100%; aspect-ratio: 16 / 9; }
+  .photo-frame.tall { width: 58%; aspect-ratio: 9 / 16; }
+  .photo-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .photo-frame span { color: var(--muted); font-size: .9rem; padding: 1rem; text-align: center; }
+  .photo-glass { position: absolute; left: 8%; right: 8%; top: 22%; height: 30%; border-radius: 10px; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.6); }
+  .photo-frame span + .photo-glass { display: none; }
+  .file-btn { display: block; text-align: center; position: relative; cursor: pointer; }
+  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .file-btn.disabled { opacity: .5; pointer-events: none; }
+  nav button { font-size: .68rem; letter-spacing: -.01em; padding-left: 1px; padding-right: 1px; }
+
   .toast { position: fixed; left: 50%; bottom: calc(5.5rem + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: .6rem 1rem; border-radius: 10px; font-size: .9rem; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 9; }
   .toast.show { opacity: 1; }
   .banner { background: var(--accent-bg); color: var(--text); border-radius: 12px; padding: .7rem .9rem; font-size: .88rem; margin-bottom: 1rem; }
@@ -141,10 +154,11 @@
   var KEY = store.get('hub.key') || '';
   var DEMO = !API || hash.has('demo');
 
-  var TABS = [['lists', '📝', 'Lists'], ['meals', '🍽️', 'Dinners'], ['countdowns', '⏳', 'Countdowns'], ['notes', '📌', 'Notes'], ['calendars', '📅', 'Calendars']];
+  var TABS = [['lists', '📝', 'Lists'], ['meals', '🍽️', 'Dinners'], ['countdowns', '⏳', 'Countdowns'], ['notes', '📌', 'Notes'], ['calendars', '📅', 'Calendars'], ['photo', '🖼️', 'Photo']];
   var state = { lists: [], meals: {}, countdowns: [], notes: [], calendarList: [] };
   var COLORS = ['#e8789f', '#5b9cf5', '#5cc98a', '#f5b54a', '#a38cf0', '#ef7f5a', '#4fc3c7'];
   var calDraft = { url: '', label: '', color: '' }, calError = '', calBusy = false;
+  var photoCache = { id: '', url: '' }, photoBusy = '', photoError = '';
   var tab = store.get('edit.tab') || 'lists';
   var activeList = store.get('edit.list') || '';
   var pending = 0, loaded = false;
@@ -199,7 +213,7 @@
       });
   }
 
-  function take(d) { state = { lists: d.lists || [], meals: d.meals || {}, countdowns: d.countdowns || [], notes: d.notes || [], calendarList: d.calendarList || [], sheetUrl: d.sheetUrl }; }
+  function take(d) { state = { lists: d.lists || [], meals: d.meals || {}, countdowns: d.countdowns || [], notes: d.notes || [], calendarList: d.calendarList || [], photo: d.photo || null, tvShape: d.tvShape || 'wide', sheetUrl: d.sheetUrl }; }
 
   function load() {
     if (DEMO) { take(window.makeDemoData()); loaded = true; setSync('', 'Demo'); render(); return; }
@@ -220,7 +234,7 @@
     $('nav').innerHTML = TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"><span>' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
     if (DEMO) $('banner').innerHTML = '<div class="banner">Demo mode: changes here aren’t saved. Add your API URL to config.js to connect.</div>';
     if (!loaded) { $('view').innerHTML = '<div class="empty">Loading…</div>'; return; }
-    $('view').innerHTML = ({ lists: viewLists, meals: viewMeals, countdowns: viewCountdowns, notes: viewNotes, calendars: viewCalendars })[tab]();
+    $('view').innerHTML = ({ lists: viewLists, meals: viewMeals, countdowns: viewCountdowns, notes: viewNotes, calendars: viewCalendars, photo: viewPhoto })[tab]();
   }
 
   function viewLists() {
@@ -310,6 +324,8 @@
   // Unlike the other changes, the server has to check the link first, so this one waits for an answer.
   function calRequest(action, payload, done) {
     if (DEMO) {
+      if (action === 'setPhoto') state.photo = { id: uid(), added: Date.now() };
+      if (action === 'removePhoto') state.photo = null;
       if (action === 'addCalendar') state.calendarList.push({ id: uid(), name: 'Home', label: payload.label || 'Home', show: true, color: payload.color, kind: 'link' });
       done(null); return;
     }
@@ -326,6 +342,51 @@
         if (!e.handled) pending--;
         setSync('err', 'Not saved'); done(e.handled ? e.message : 'Couldn’t reach the Home Hub. Try again in a moment');
       });
+  }
+
+  function viewPhoto() {
+    var p = state.photo, shown = p && photoCache.id === p.id ? photoCache.url : '';
+    if (p && !shown && !DEMO) fetchPhoto();
+    var html = '<div class="section-label">Background photo on the TV</div>' +
+      '<div class="photo-frame ' + esc(state.tvShape) + '">' +
+      (shown ? '<img src="' + esc(shown) + '" alt="Current background photo">' : '<span>' + (p ? 'Loading…' : 'No photo yet. The TV uses its plain light background.') + '</span>') +
+      '<div class="photo-glass"></div></div>';
+    if (photoError) html += '<p class="form-err" role="alert">' + esc(photoError) + '</p>';
+    html += '<label class="btn file-btn' + (photoBusy ? ' disabled' : '') + '">' + (photoBusy === 'up' ? 'Uploading…' : p ? 'Change photo' : 'Choose a photo') +
+      '<input type="file" accept="image/*" data-photo-file' + (photoBusy ? ' disabled' : '') + '></label>';
+    if (p) html += '<div class="row-actions" style="justify-content:center;margin-top:.4rem"><button class="link danger" data-act="removePhoto"' + (photoBusy ? ' disabled' : '') + '>' + (photoBusy === 'rm' ? 'Removing…' : 'Remove photo') + '</button></div>';
+    html += '<p class="hint" style="margin-top:.8rem">' + (state.tvShape === 'tall' ? 'Your TV screen is tall, so a <b>vertical</b> photo fits best.' : 'Your TV screen is wide, so a <b>horizontal</b> photo fits best.') +
+      ' The edges are trimmed to fill the screen, and the tiles on top stay frosted so everything is still easy to read. It shows on the TV within a few minutes.</p>';
+    return html;
+  }
+
+  function fetchPhoto() {
+    if (fetchPhoto.busy) return;
+    fetchPhoto.busy = true;
+    fetch(API + (API.indexOf('?') >= 0 ? '&' : '?') + 'action=photo&k=' + encodeURIComponent(KEY))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok && d.photo) { photoCache = { id: d.photo.id, url: 'data:' + d.photo.type + ';base64,' + d.photo.data }; if (tab === 'photo') render(); }
+      })
+      .catch(function () {})
+      .then(function () { fetchPhoto.busy = false; });
+  }
+
+  // Shrinks the photo on the phone first (about 2000px on the long side), so it uploads quickly and stays light for the TV.
+  function shrinkPhoto(file, done) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var scale = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      var q = .85, out = c.toDataURL('image/jpeg', q);
+      while (out.length > 2500000 && q > .45) { q -= .1; out = c.toDataURL('image/jpeg', q); }
+      done(null, out);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); done('This phone couldn’t open that file as a photo. Try another one'); };
+    img.src = url;
   }
 
   /* ---------- events ---------- */
@@ -356,6 +417,11 @@
       activeList = nm; store.set('edit.list', nm);
       send('addList', { name: nm, emoji: emoji });
     } else if (act === 'clearDone') send('clearDone', { list: activeList });
+    else if (act === 'removePhoto') {
+      if (!confirm('Remove the background photo from the TV?')) return;
+      photoBusy = 'rm'; photoError = ''; render();
+      calRequest('removePhoto', {}, function (err) { photoBusy = ''; photoError = err || ''; if (!err) toast('Photo removed'); render(); });
+    }
     else if (act === 'syncCalendars') {
       var before = state.calendarList.length;
       b.disabled = true; b.textContent = 'Looking…';
@@ -397,6 +463,18 @@
 
   document.addEventListener('change', function (e) {
     var el = e.target;
+    if (el.dataset && el.dataset.photoFile !== undefined && el.files && el.files[0]) {
+      photoBusy = 'up'; photoError = ''; render();
+      shrinkPhoto(el.files[0], function (err, dataUrl) {
+        if (err) { photoBusy = ''; photoError = err; render(); return; }
+        calRequest('setPhoto', { type: 'image/jpeg', data: dataUrl.split(',')[1] }, function (err2) {
+          photoBusy = ''; photoError = err2 || '';
+          if (!err2 && state.photo) { photoCache = { id: state.photo.id, url: dataUrl }; toast('Photo saved. It will be on the TV within a few minutes'); }
+          render();
+        });
+      });
+      return;
+    }
     if (el.dataset && el.dataset.calColor) return send('setCalendar', { id: el.dataset.calColor, color: el.value }, { noRender: true });
     if (el.dataset && el.dataset.calLabel) {
       if (!el.value.trim()) { render(); return; }

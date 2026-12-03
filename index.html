@@ -29,7 +29,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   /* Everything is sized in rem, and rem scales with the screen, so it fits any TV/monitor. */
   html { font-size: min(1.08vw, 1.92vh); } /* refined in JS by layout() */
-  #stage { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; transform-origin: 0 0; overflow: hidden; }
+  #stage { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; transform-origin: 0 0; overflow: hidden; background: var(--bg) center / cover no-repeat; }
   body {
     background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; cursor: none;
     font-family: -apple-system, 'SF Pro Display', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -128,6 +128,26 @@
   .legend span { display: inline-flex; align-items: center; color: var(--muted); }
   .status.warn { color: #b4470b; }
 
+  /* ---------- background photo + frosted glass ---------- */
+  body.photo { background: #000; }
+  body.photo { --glass: rgba(255,255,255,.72); --glass-inner: rgba(255,255,255,.55); --glass-edge: rgba(255,255,255,.55);
+    --blur: blur(28px) saturate(1.7); --shadow: 0 2px 6px rgba(0,0,0,.08), 0 12px 32px rgba(0,0,0,.14); }
+  body.photo .card, body.photo header, body.photo footer {
+    background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+    border: 1px solid var(--glass-edge); box-shadow: var(--shadow);
+  }
+  body.photo header { border-radius: 1.4rem; padding: .85rem 1.5rem; }
+  body.photo.portrait header { padding: .7rem 1.3rem; row-gap: .7rem; }
+  body.photo.portrait .app { gap: 1rem; }
+  body.photo footer { border-radius: 999px; padding: .55rem .7rem .55rem 1.4rem; }
+  body.photo .cd { background: var(--glass-inner); box-shadow: none; border-color: var(--glass-edge); }
+  body.photo .day, body.photo .tonight { background: var(--glass-inner); border-color: var(--glass-edge); }
+  body.photo .ev { border-top-color: rgba(0,0,0,.08); }
+  body.photo .notes span { box-shadow: none; }
+  /* Browsers without frosted glass, or the TV link with &glass=off: plain see-through white instead. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { body.photo { --glass: rgba(255,255,255,.88); --glass-inner: rgba(255,255,255,.6); } }
+  body.photo.no-blur { --glass: rgba(255,255,255,.88); --glass-inner: rgba(255,255,255,.6); --blur: none; }
+
   /* night mode */
   #night { position: absolute; inset: 0; background: #000; display: none; flex-direction: column; align-items: center; justify-content: center; color: #6b6b6b; text-align: center; }
   body.night #night { display: flex; }
@@ -197,6 +217,7 @@
   if (hash.has('rotate')) store.set('hub.rotate', hash.get('rotate'));
   var ROTATE = store.get('hub.rotate'); // set via #rotate=90 in the URL; overrides the sheet setting
   var PORTRAIT = false;
+  if (hash.get('glass') === 'off') document.body.classList.add('no-blur'); // slower TVs: skip the blur, keep the see-through tiles
 
   var data = null, lastOk = 0, err = '', timer = null, lastMinute = -1;
 
@@ -455,6 +476,50 @@
     });
   }
 
+  /* ---------------- background photo ---------------- */
+  // The photo is only downloaded when it changes. A copy is kept on the TV so it shows right away after a restart.
+  var photoId = null, photoUrl = null, photoBusy = false;
+  function showPhoto(p) {
+    try {
+      var bin = atob(p.data), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([bytes], { type: p.type || 'image/jpeg' })), img = new Image();
+      img.onload = function () {
+        if (photoUrl) URL.revokeObjectURL(photoUrl);
+        photoUrl = url; photoId = p.id;
+        $('stage').style.backgroundImage = 'url("' + url + '")';
+        document.body.classList.add('photo');
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); };
+      img.src = url;
+    } catch (e) {}
+  }
+  function clearPhoto() {
+    photoId = null;
+    $('stage').style.backgroundImage = '';
+    document.body.classList.remove('photo');
+    if (photoUrl) { URL.revokeObjectURL(photoUrl); photoUrl = null; }
+    try { localStorage.removeItem('hub.photo'); } catch (e) {}
+  }
+  function cachedPhoto() { try { return JSON.parse(store.get('hub.photo') || 'null'); } catch (e) { return null; } }
+  function syncPhoto(meta) {
+    if (!meta) { if (photoId || cachedPhoto()) clearPhoto(); return; }
+    if (meta.id === photoId || photoBusy) return;
+    var c = cachedPhoto();
+    if (c && c.id === meta.id) { showPhoto(c); return; }
+    photoBusy = true;
+    fetch(API + (API.indexOf('?') >= 0 ? '&' : '?') + 'action=photo&k=' + encodeURIComponent(KEY))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok || !d.photo) return;
+        showPhoto(d.photo);
+        try { localStorage.setItem('hub.photo', JSON.stringify(d.photo)); } catch (e) { try { localStorage.removeItem('hub.photo'); } catch (e2) {} }
+      })
+      .catch(function () {})
+      .then(function () { photoBusy = false; });
+  }
+  (function () { var c = cachedPhoto(); if (c) showPhoto(c); })();
+
   /* ---------------- data loading ---------------- */
   function schedule(ms) { clearTimeout(timer); timer = setTimeout(load, ms); }
 
@@ -471,6 +536,7 @@
       if (!d || !d.ok) throw new Error((d && d.error) || 'Unexpected response');
       data = d; lastOk = Date.now(); err = '';
       render(); schedule(REFRESH);
+      if (!DEMO) syncPhoto(d.photo);
     }).catch(function (e) {
       err = e && e.name === 'AbortError' ? 'Server took too long' : (e && e.message) || 'Can’t reach server';
       if (/Failed to fetch|NetworkError|Load failed/i.test(err)) err = 'Can’t reach server';
