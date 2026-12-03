@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Some TV browsers repaint pages dark on their own; this tells them the hub is designed light. -->
+<meta name="color-scheme" content="only light">
 <title>Home Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,6 +23,7 @@
 <script src="demo.js"></script>
 <style>
   :root {
+    color-scheme: only light;
     /* Bright, Apple-style palette. Greys are kept darker than usual so text stays readable from an angle. */
     --bg: #e8e8ed; --card: #ffffff; --card-2: #f4f4f7; --line: #e3e3e8; --edge: rgba(0,0,0,.06);
     --text: #1d1d1f; --muted: #515156; --faint: #86868b; --accent: #e0352b; --now: #1f8a3c;
