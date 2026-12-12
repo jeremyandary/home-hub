@@ -93,7 +93,7 @@
 
   /* ---------- scaffold ---------- */
   .app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--spacer); padding: var(--margin); }
-  header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; gap: var(--pad); }
+  header { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); align-items: stretch; gap: var(--spacer); }
   main { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.55fr) minmax(0, 1fr); gap: var(--spacer); min-height: 0; }
   .col { display: flex; flex-direction: column; min-height: 0; }
   /* Panes blend into the background (implicit grouping); their content sits in white segmented tiles. */
@@ -113,7 +113,8 @@
 
   /* ---------- clock (hero moment 1): primary container ---------- */
   .hero { background: var(--md-primary-container); color: var(--md-on-primary-container); border-radius: var(--shape-xl-inc);
-    padding: calc(20 * var(--dp)) calc(28 * var(--dp)) calc(18 * var(--dp)) calc(24 * var(--dp)); display: flex; flex-direction: column; justify-content: center; }
+    padding: calc(20 * var(--dp)) calc(32 * var(--dp)) calc(18 * var(--dp)) calc(24 * var(--dp)); display: flex; align-items: center; gap: calc(32 * var(--dp)); min-width: 0; }
+  .hero-time { flex: none; display: flex; flex-direction: column; justify-content: center; }
   .clock { display: flex; align-items: stretch; gap: .6rem; white-space: nowrap; }
   .clock .hh, .clock .mm b { font-family: var(--digits); font-variation-settings: var(--tall); font-weight: var(--clock-wght); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
   .hero .clock .hh { font-size: 13rem; line-height: .74; }
@@ -123,26 +124,30 @@
   .hero .date { font-size: var(--title-l); line-height: 1.27; margin-top: calc(14 * var(--dp)); font-weight: 450; white-space: nowrap; }
   .hero .date b { font-weight: 700; font-variation-settings: var(--rounded); }
 
-  /* ---------- weather (hero moment 2): tertiary container with the cookie shape ---------- */
-  #weather { display: flex; }
-  .wx { display: flex; align-items: center; gap: calc(20 * var(--dp)); background: var(--md-tertiary-container); color: var(--md-on-tertiary-container);
-    border-radius: var(--shape-xl-inc); padding: calc(16 * var(--dp)) calc(32 * var(--dp)) calc(16 * var(--dp)) calc(20 * var(--dp)); }
-  .wx-icon { flex: none; width: calc(96 * var(--dp)); height: calc(96 * var(--dp)); display: grid; place-items: center; background: var(--md-tertiary); color: var(--md-on-tertiary);
+  /* ---------- weather: lives inside the hero as its second voice (no competing container) ---------- */
+  #weather { flex: 1; min-width: 0; display: flex; justify-content: flex-end; }
+  .wx { display: flex; align-items: center; gap: calc(20 * var(--dp)); min-width: 0; }
+  .wx-icon { flex: none; width: calc(88 * var(--dp)); height: calc(88 * var(--dp)); display: grid; place-items: center; background: var(--md-primary); color: var(--md-on-primary);
     -webkit-clip-path: var(--cookie); clip-path: var(--cookie); }
-  .wx-icon .ms { font-size: calc(52 * var(--dp)); }
+  .wx-icon .ms { font-size: calc(48 * var(--dp)); }
   .wx-temp { font-size: calc(57 * var(--dp)); line-height: 1; font-weight: 650; font-variation-settings: var(--rounded); letter-spacing: -.01em; }
-  .wx-desc { font-size: var(--body-l); line-height: 1.5; font-weight: 500; white-space: nowrap; }
-  .wx-desc.v { font-weight: 450; }
-  .wx-msg { font-size: var(--body-m); color: var(--md-on-surface-variant); max-width: 22rem; text-align: right; align-self: center; }
+  .wx-desc { font-size: var(--body-l); line-height: 1.5; font-weight: 600; white-space: nowrap; }
+  .wx-desc.v { font-weight: 450; display: flex; gap: calc(14 * var(--dp)); }
+  .wx-desc.v .ms { font-size: 1.1em; vertical-align: -.18em; }
+  .wx-msg { font-size: var(--body-m); color: var(--md-on-primary-container); max-width: 22rem; text-align: right; align-self: center; }
 
-  /* ---------- countdowns: a horizontal segmented group ---------- */
-  .countdowns { display: flex; gap: var(--seg); align-self: center; justify-self: center; min-width: 0; }
-  .cd { display: flex; align-items: center; gap: calc(12 * var(--dp)); padding: calc(12 * var(--dp)) calc(20 * var(--dp)) calc(12 * var(--dp)) calc(12 * var(--dp));
+  /* ---------- countdowns: the clock's tall numerals, counting days ---------- */
+  .countdowns { display: flex; flex-direction: column; gap: var(--seg); min-width: 0; }
+  .cd { flex: 1; display: flex; align-items: center; gap: calc(16 * var(--dp)); padding: calc(8 * var(--dp)) calc(20 * var(--dp));
     background: var(--md-surface-container-lowest); border-radius: var(--shape-xs); min-width: 0; }
-  .cd:first-child { border-top-left-radius: var(--shape-l); border-bottom-left-radius: var(--shape-l); }
-  .cd:last-child { border-top-right-radius: var(--shape-l); border-bottom-right-radius: var(--shape-l); }
-  .cd-name { font-size: var(--body-m); line-height: 1.43; color: var(--md-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cd-when { font-size: var(--title-l); line-height: 1.2; font-weight: 650; font-variation-settings: var(--rounded); color: var(--md-primary); white-space: nowrap; }
+  .cd:first-child { border-top-left-radius: var(--shape-xl); border-top-right-radius: var(--shape-xl); }
+  .cd:last-child { border-bottom-left-radius: var(--shape-xl); border-bottom-right-radius: var(--shape-xl); }
+  .cd-n { flex: none; display: flex; align-items: baseline; gap: calc(6 * var(--dp)); color: var(--md-primary); min-width: calc(92 * var(--dp)); }
+  .cd-n b { font-family: var(--digits); font-variation-settings: var(--tall); font-weight: 460; font-size: calc(64 * var(--dp)); line-height: .8; font-variant-numeric: tabular-nums; }
+  .cd-n small { font-size: var(--title-m); font-weight: 650; font-variation-settings: var(--rounded); }
+  .cd-n.word { font-size: var(--title-l); font-weight: 700; font-variation-settings: var(--rounded); }
+  .cd-name { min-width: 0; font-size: var(--body-l); line-height: 1.4; font-weight: 550; color: var(--md-on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cd-name .ms { font-size: 1.15em; vertical-align: -.2em; margin-right: calc(6 * var(--dp)); color: var(--md-on-surface-variant); }
 
   /* ---------- chips (all-day events): 8dp corners ---------- */
   .chips { display: flex; flex-wrap: wrap; gap: calc(8 * var(--dp)); margin-bottom: var(--pad); flex: none; }
@@ -179,10 +184,11 @@
   .day { padding: calc(10 * var(--dp)) calc(16 * var(--dp)) calc(8 * var(--dp)); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .day.tl { border-top-left-radius: var(--shape-l); } .day.tr { border-top-right-radius: var(--shape-l); }
   .day.bl { border-bottom-left-radius: var(--shape-l); } .day.br { border-bottom-right-radius: var(--shape-l); }
-  .day-head { display: flex; justify-content: space-between; align-items: center; gap: calc(8 * var(--dp)); margin-bottom: calc(2 * var(--dp)); flex: none; }
-  .day-head > div:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--title-l); line-height: 1.27; font-weight: 650; font-variation-settings: var(--rounded); }
-  .day-head .dn { color: var(--md-on-surface-variant); font-weight: 450; font-variation-settings: var(--plain); }
-  .day.weekend .day-head .dn { color: var(--md-tertiary); font-weight: 600; }
+  .day-head { display: flex; justify-content: space-between; align-items: center; gap: calc(8 * var(--dp)); margin-bottom: calc(6 * var(--dp)); flex: none; }
+  .dd { min-width: 0; display: flex; align-items: center; gap: calc(10 * var(--dp)); white-space: nowrap; }
+  .dd b { font-family: var(--digits); font-variation-settings: var(--tall); font-weight: 460; font-size: calc(40 * var(--dp)); line-height: .8; font-variant-numeric: tabular-nums; }
+  .dd span { font-size: var(--title-m); line-height: 1.2; font-weight: 650; font-variation-settings: var(--rounded); overflow: hidden; text-overflow: ellipsis; }
+  .day.weekend .dd { color: var(--md-tertiary); }
   .day .w { flex: none; display: flex; align-items: center; gap: calc(4 * var(--dp)); font-size: var(--label-l); font-weight: 600; white-space: nowrap; color: var(--md-on-surface); }
   .day .w .ms { font-size: calc(20 * var(--dp)); color: var(--md-on-surface-variant); }
   .day .w i { font-style: normal; color: var(--md-on-surface-variant); font-weight: 450; }
@@ -241,8 +247,8 @@
   .status.warn { color: var(--md-error); }
 
   /* ---------- motion: tiles spring in once, using the expressive default spatial spring ---------- */
-  body.enter .hero, body.enter .wx, body.enter .tile, body.enter .cd, body.enter .pane-title { animation: pop var(--dur-spatial) var(--spring-spatial) both; }
-  body.enter .wx { animation-delay: 50ms; } body.enter .cd { animation-delay: 100ms; }
+  body.enter .hero, body.enter .tile, body.enter .cd, body.enter .pane-title { animation: pop var(--dur-spatial) var(--spring-spatial) both; }
+  body.enter .cd { animation-delay: 100ms; }
   body.enter #today .tile { animation-delay: 150ms; } body.enter #week .tile { animation-delay: 200ms; } body.enter #side .tile { animation-delay: 250ms; }
   @keyframes pop { from { opacity: 0; transform: scale(.96) translateY(calc(12 * var(--dp))); } }
 
@@ -253,9 +259,7 @@
   body.photo footer { padding: var(--pad); }
   body.photo .tile, body.photo .cd { background: rgba(255,255,255,.8); }
   body.photo .ev.now { background: rgba(188,233,255,.92); }
-  body.photo .countdowns { padding: var(--pad); border-radius: var(--shape-xl); background: rgba(234,238,242,.72); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
-  body.photo .hero { background: rgba(188,233,255,.9); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
-  body.photo .wx { background: rgba(247,216,255,.9); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+    body.photo .hero { background: rgba(188,233,255,.9); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { body.photo .pane, body.photo footer, body.photo .countdowns { background: rgba(234,238,242,.9); } }
   body.photo.no-blur { --blur: none; }
   body.photo.no-blur .pane, body.photo.no-blur footer, body.photo.no-blur .countdowns { background: rgba(234,238,242,.9); }
@@ -272,11 +276,13 @@
   #night .next { font-size: calc(20 * var(--dp)); color: #5f676b; margin-top: 2.5rem; }
 
   /* ---------- portrait (vertical monitor): panes reflow and stack ---------- */
-  body.portrait header { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: var(--pad); }
-  body.portrait .hero, body.portrait #weather { min-width: 0; }
-  body.portrait .wx { flex: 1; }
-  body.portrait .countdowns { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
-  body.portrait .cd { flex: 1; }
+  body.portrait header { grid-template-columns: minmax(0, 1fr); row-gap: var(--pad); }
+  body.portrait .countdowns { flex-direction: row; }
+  body.portrait .cd { flex: 1; flex-direction: column; align-items: flex-start; gap: calc(8 * var(--dp)); padding: calc(16 * var(--dp)) calc(20 * var(--dp)) calc(14 * var(--dp)); }
+  body.portrait .cd:first-child { border-radius: var(--shape-xl) var(--shape-xs) var(--shape-xs) var(--shape-xl); }
+  body.portrait .cd:last-child { border-radius: var(--shape-xs) var(--shape-xl) var(--shape-xl) var(--shape-xs); }
+  body.portrait .cd:only-child { border-radius: var(--shape-xl); }
+  body.portrait .cd-name { max-width: 100%; }
   body.portrait main { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1.05fr) minmax(0, 1fr); }
   body.portrait main > .col:nth-child(1) { grid-column: 1; grid-row: 1; }
   body.portrait main > .col:nth-child(3) { grid-column: 2; grid-row: 1; }
@@ -284,8 +290,8 @@
   body.portrait footer { flex-wrap: wrap; row-gap: var(--pad); }
   body.portrait .notes { order: -1; flex: 1 1 100%; }
   body.portrait .legend { max-width: 75%; }
-  body.portrait .hero .clock .hh { font-size: 11.5rem; }
-  body.portrait .hero .clock .mm b { font-size: 7rem; }
+  body.portrait .hero .clock .hh { font-size: 13rem; }
+  body.portrait .hero .clock .mm b { font-size: 8rem; }
   body.portrait #night .clock .hh { font-size: 24rem; }
   body.portrait #night .clock .mm b { font-size: 14.5rem; }
 </style>
@@ -295,11 +301,13 @@
 <div class="app">
   <header>
     <div class="hero">
-      <div class="clock" id="clock"></div>
-      <div class="date" id="date"></div>
+      <div class="hero-time">
+        <div class="clock" id="clock"></div>
+        <div class="date" id="date"></div>
+      </div>
+      <div id="weather"></div>
     </div>
     <div class="countdowns" id="countdowns"></div>
-    <div id="weather"></div>
   </header>
   <main>
     <div class="col"><section class="pane" id="today"></section></div>
@@ -543,8 +551,8 @@
     el.innerHTML = '<div class="wx"><div class="wx-icon">' + x.icon + '</div><div>' +
       '<div class="wx-temp">' + Math.round(c.temp) + '°</div>' +
       '<div class="wx-desc">' + esc(x.text) + '</div>' +
-      '<div class="wx-desc v">' + (t ? 'High ' + Math.round(t.hi) + '° · Low ' + Math.round(t.lo) + '°' : 'Feels like ' + Math.round(c.feels) + '°') +
-      (t && t.pop >= 30 ? ' · ' + icon('water_drop', 'i-inline') + t.pop + '%' : '') + '</div>' +
+      '<div class="wx-desc v">' + (t ? '<span>High ' + Math.round(t.hi) + '°</span><span>Low ' + Math.round(t.lo) + '°</span>' : '<span>Feels like ' + Math.round(c.feels) + '°</span>') +
+      (t && t.pop >= 30 ? '<span>' + icon('water_drop') + ' ' + t.pop + '%</span>' : '') + '</div>' +
       '</div></div>';
   }
 
@@ -552,9 +560,9 @@
     var today = sod(now), list = (data.countdowns || []).filter(function (c) { return c.date >= ymd(today); }).slice(0, 3);
     $('countdowns').innerHTML = list.map(function (c) {
       var n = Math.round((parseYmd(c.date) - today) / DAY);
-      var when = n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n + ' days';
-      return '<div class="cd"><span class="lead">' + (c.emoji ? sym(c.emoji) : icon('event')) + '</span><div style="min-width:0">' +
-        '<div class="cd-when">' + when + '</div><div class="cd-name">' + esc(c.name) + '</div></div></div>';
+      var when = n === 0 ? '<div class="cd-n word">Today</div>' : n === 1 ? '<div class="cd-n word">Tomorrow</div>'
+        : '<div class="cd-n"><b>' + n + '</b><small>days</small></div>';
+      return '<div class="cd">' + when + '<div class="cd-name">' + (c.emoji ? sym(c.emoji).replace(/^([^<].*)$/, '$1 ') : icon('event')) + esc(c.name) + '</div></div>';
     }).join('');
   }
 
@@ -614,7 +622,7 @@
       if (last && c === 0) corners += ' bl';
       if (last && (c === cols - 1 || i === n)) corners += ' br';
       html += '<div class="tile day' + (dow === 0 || dow === 6 ? ' weekend' : '') + corners + '">' +
-        '<div class="day-head"><div><span class="dn">' + esc(name) + '</span> ' + day.getDate() + '</div>' + wHtml + '</div>' +
+        '<div class="day-head"><div class="dd"><b>' + day.getDate() + '</b><span>' + esc(name) + '</span></div>' + wHtml + '</div>' +
         '<ul class="day-events fit">' + items.join('') + '</ul>' +
         '<div class="day-foot"><span class="m">' + (meal ? icon('restaurant', 'i-inline') + ' ' + esc(meal) : '') + '</span><span class="more-slot"></span></div></div>';
     }
